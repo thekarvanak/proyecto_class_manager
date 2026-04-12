@@ -45,7 +45,8 @@ data class Task(
     val title: String,
     val priority: Priority,
     val subtitle: String,
-    val isDone: Boolean = false
+    val isDone: Boolean = false,
+    val dueDate: SimpleDate? = null
 )
 
 enum class CalendarView { Day, Week, Month }

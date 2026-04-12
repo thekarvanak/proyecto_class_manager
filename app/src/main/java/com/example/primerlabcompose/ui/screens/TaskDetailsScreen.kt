@@ -17,12 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.primerlabcompose.PrimerLabComposeApp
 import com.example.primerlabcompose.data.model.Priority
 import com.example.primerlabcompose.data.model.SubTask
 import com.example.primerlabcompose.ui.theme.AppColors
@@ -37,7 +39,9 @@ import com.example.primerlabcompose.viewmodel.TaskDetailsViewModel
 fun TaskDetailsScreen(
     taskId: Int,
     navController: NavController,
-    viewModel: TaskDetailsViewModel = viewModel()
+    viewModel: TaskDetailsViewModel = viewModel(
+        factory = (LocalContext.current.applicationContext as PrimerLabComposeApp).appViewModelFactory
+    )
 ) {
     LaunchedEffect(taskId) { viewModel.loadTaskDetails(taskId) }
 

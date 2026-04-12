@@ -18,12 +18,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.primerlabcompose.PrimerLabComposeApp
 import com.example.primerlabcompose.ui.theme.AppColors
 import com.example.primerlabcompose.viewmodel.AboutUsViewModel
 import com.example.primerlabcompose.viewmodel.DeveloperInfo
@@ -38,7 +40,9 @@ import com.example.primerlabcompose.viewmodel.TechItem
 @Composable
 fun AboutUsScreen(
     navController: NavController,
-    viewModel: AboutUsViewModel = viewModel()
+    viewModel: AboutUsViewModel = viewModel(
+        factory = (LocalContext.current.applicationContext as PrimerLabComposeApp).appViewModelFactory
+    )
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
