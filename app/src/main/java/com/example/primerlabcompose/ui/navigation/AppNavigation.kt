@@ -17,24 +17,39 @@ import com.example.primerlabcompose.ui.screens.LoginScreen
 import com.example.primerlabcompose.ui.screens.ProfileScreen
 import com.example.primerlabcompose.ui.screens.SignUpScreen
 import com.example.primerlabcompose.ui.screens.TaskDetailsScreen
+import com.example.primerlabcompose.ui.screens.TutorialPrefs
+import com.example.primerlabcompose.ui.screens.TutorialScreen
 import com.example.primerlabcompose.viewmodel.AuthViewModel
 
 /**
  * Raíz de la navegación Compose.
+ * Configura el NavHost con todas las pantallas de la aplicación.
+ * Si es el primer inicio muestra el tutorial; en caso contrario va directo al calendario.
  * Decide si mostrar Login o Calendar según el estado de sesión en SharedPreferences.
  */
 @Composable
 fun AppNavigation() {
+    val context = LocalContext.current
     val navController = rememberNavController()
 
     val app = LocalContext.current.applicationContext as PrimerLabComposeApp
     val authViewModel: AuthViewModel = viewModel(factory = app.appViewModelFactory)
-    val startRoute = if (authViewModel.isLoggedIn()) Screen.Home.route else Screen.Login.route
+
+    val startDestination = when {
+        !TutorialPrefs.isCompleted(context) -> Screen.Tutorial.route
+        !authViewModel.isLoggedIn()         -> Screen.Login.route
+        else                                -> Screen.Home.route
+    }
 
     NavHost(
-        navController    = navController,
-        startDestination = startRoute
+        navController  = navController,
+        startDestination = startDestination
     ) {
+        // ── Tutorial de bienvenida ────────────────────────────────────────────
+        composable(route = Screen.Tutorial.route) {
+            TutorialScreen(navController = navController)
+        }
+
         // ── Pantalla Login ────────────────────────────────────────────────────
         composable(route = Screen.Login.route) {
             LoginScreen(navController = navController)

@@ -5,6 +5,9 @@ package com.example.primerlabcompose.ui.navigation
  */
 sealed class Screen(val route: String) {
 
+    /** Tutorial de bienvenida (solo se muestra en el primer inicio) */
+    object Tutorial : Screen("tutorial")
+
     /** Pantalla de inicio de sesión */
     object Login : Screen("login")
 

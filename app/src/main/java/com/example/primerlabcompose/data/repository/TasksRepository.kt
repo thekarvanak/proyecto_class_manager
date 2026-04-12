@@ -36,18 +36,51 @@ class TasksRepository(
         val year = calendar.get(Calendar.YEAR)
 
         val seedTasks = listOf(
-            TaskEntity(1, "Finalizar proyecto apps", Priority.HIGH.name, "2h restantes", false,
-                "Product Design", "10:00 AM - 12:00 PM", 8, month, year,
+            TaskEntity(
+                1,
+                "Finalizar proyecto apps",
+                Priority.HIGH.name,
+                "2h restantes",
+                false,
+                "Product Design",
+                "10:00 AM - 12:00 PM",
+                8,
+                month,
+                year,
                 "Asegúrate de que la paleta de colores del prototipo coincida con las directrices de marca del cliente. La presentación debe estar en formato PDF.",
-                "IN PROGRESS", false),
-            TaskEntity(2, "Aguartame las pinches clases", Priority.MEDIUM.name, "semestre", false,
-                "Education", "08:00 AM - 05:00 PM", 12, month, year,
+                "IN PROGRESS",
+                false
+            ),
+            TaskEntity(
+                2,
+                "Aguartame las pinches clases",
+                Priority.MEDIUM.name,
+                "semestre",
+                false,
+                "Education",
+                "08:00 AM - 05:00 PM",
+                12,
+                month,
+                year,
                 "Asiste a todas las clases del semestre.",
-                "IN PROGRESS", false),
-            TaskEntity(3, "No engordar", Priority.LOW.name, "", false,
-                "Health", "Diariamente", 20, month, year,
+                "IN PROGRESS",
+                false
+            ),
+            TaskEntity(
+                3,
+                "No engordar",
+                Priority.LOW.name,
+                "",
+                false,
+                "Health",
+                "Diariamente",
+                20,
+                month,
+                year,
                 "Objetivo: mantener el peso. Consultar con un nutricionista.",
-                "IN PROGRESS", false)
+                "IN PROGRESS",
+                false
+            )
         )
 
         val seedSubTasks = listOf(
@@ -77,7 +110,9 @@ class TasksRepository(
 
     suspend fun addSubTask(taskId: Int, title: String) = withContext(Dispatchers.IO) {
         val nextId = taskDao.getMaxSubTaskId() + 1
-        taskDao.insertSubTask(SubTaskEntity(nextId, taskId, title, false))
+        taskDao.insertSubTask(
+            SubTaskEntity(nextId, taskId, title, false)
+        )
     }
 }
 
@@ -116,3 +151,4 @@ private fun formatDueDate(day: Int, month: Int, year: Int): String {
     )
     return "$day ${months[month]} $year"
 }
+
