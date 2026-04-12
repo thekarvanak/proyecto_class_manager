@@ -2,8 +2,8 @@ package com.example.primerlabcompose.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -33,9 +33,9 @@ fun BottomNavigationBar(
                 icon = {
                     Icon(
                         imageVector = when (item) {
-                            BottomNavItem.TASKS    -> Icons.Default.Check
-                            BottomNavItem.SCHEDULE -> Icons.Default.DateRange
-                            BottomNavItem.PROFILE  -> Icons.Default.AccountCircle
+                            BottomNavItem.HOME     -> Icons.Default.Home
+                            BottomNavItem.CALENDAR -> Icons.Default.DateRange
+                            BottomNavItem.STATS    -> Icons.Default.AccountCircle
                             BottomNavItem.SETTINGS -> Icons.Default.Settings
                         },
                         contentDescription = item.name
@@ -44,9 +44,9 @@ fun BottomNavigationBar(
                 label = {
                     Text(
                         text = when (item) {
-                            BottomNavItem.TASKS    -> "Tareas"
-                            BottomNavItem.SCHEDULE -> "Calendario"
-                            BottomNavItem.PROFILE  -> "Perfil"
+                            BottomNavItem.HOME     -> "Home"
+                            BottomNavItem.CALENDAR -> "Calendario"
+                            BottomNavItem.STATS    -> "Perfil"
                             BottomNavItem.SETTINGS -> "Ajustes"
                         },
                         fontSize = 12.sp

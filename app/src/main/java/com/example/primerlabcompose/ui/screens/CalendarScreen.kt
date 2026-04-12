@@ -53,9 +53,11 @@ fun CalendarScreen(
                 onItemSelected = { item ->
                     viewModel.onNavItemSelected(item)
                     when (item) {
-                        BottomNavItem.TASKS -> {
-                            val firstTaskId = uiState.tasks.firstOrNull()?.id ?: 1
-                            navController.navigate(Screen.TaskDetails.createRoute(firstTaskId))
+                        BottomNavItem.HOME -> {
+                            navController.navigate(Screen.Home.route)
+                        }
+                        BottomNavItem.STATS -> {
+                            navController.navigate(Screen.Profile.route)
                         }
                         BottomNavItem.SETTINGS -> {
                             navController.navigate(Screen.AboutUs.route)
