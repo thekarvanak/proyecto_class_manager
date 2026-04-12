@@ -52,9 +52,9 @@ class CalendarPreferencesManager(context: Context) {
             SimpleDate(defaultDay, currentMonth.month, currentMonth.year)
         }
 
-        val selectedNavItem = preferences.getString(KEY_SELECTED_NAV_ITEM, BottomNavItem.SCHEDULE.name)
-            ?.let(BottomNavItem::valueOf)
-            ?: BottomNavItem.SCHEDULE
+        val selectedNavItem = preferences.getString(KEY_SELECTED_NAV_ITEM, BottomNavItem.CALENDAR.name)
+            ?.let { runCatching { BottomNavItem.valueOf(it) }.getOrDefault(BottomNavItem.CALENDAR) }
+            ?: BottomNavItem.CALENDAR
 
         return CalendarPreferencesState(
             selectedView = selectedView,

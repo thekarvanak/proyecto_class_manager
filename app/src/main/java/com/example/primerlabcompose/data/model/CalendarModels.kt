@@ -51,7 +51,7 @@ data class Task(
 
 enum class CalendarView { Day, Week, Month }
 
-enum class BottomNavItem { TASKS, SCHEDULE, PROFILE, SETTINGS }
+enum class BottomNavItem { HOME, CALENDAR, STATS, SETTINGS }
 
 // ── Estado de la UI del Calendario ────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ data class CalendarUiState(
     val currentMonth: MonthYear = MonthYear(month = 1, year = 2026),
     val selectedDay: SimpleDate? = SimpleDate(20, 1, 2026),
     val tasks: List<Task> = emptyList(),
-    val selectedNavItem: BottomNavItem = BottomNavItem.SCHEDULE,
+    val selectedNavItem: BottomNavItem = BottomNavItem.CALENDAR,
     val dotsOnDays: Set<Int> = setOf(8, 12, 15, 22, 25, 29)
 )
 

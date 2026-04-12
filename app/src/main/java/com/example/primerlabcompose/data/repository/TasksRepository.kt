@@ -9,8 +9,10 @@ import com.example.primerlabcompose.data.model.SimpleDate
 import com.example.primerlabcompose.data.model.SubTask
 import com.example.primerlabcompose.data.model.Task
 import com.example.primerlabcompose.data.model.TaskDetail
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 /**
@@ -26,59 +28,26 @@ class TasksRepository(
     fun observeTaskDetail(taskId: Int): Flow<TaskDetail?> =
         taskDao.observeTaskWithSubTasks(taskId).map { relation -> relation?.toDomainTaskDetail() }
 
-    suspend fun ensureSeedData() {
-        if (taskDao.getTaskCount() > 0) return
+    suspend fun ensureSeedData() = withContext(Dispatchers.IO) {
+        if (taskDao.getTaskCount() > 0) return@withContext
 
         val calendar = Calendar.getInstance()
         val month = calendar.get(Calendar.MONTH)
         val year = calendar.get(Calendar.YEAR)
 
         val seedTasks = listOf(
-            TaskEntity(
-                id = 1,
-                title = "Finalizar proyecto apps",
-                priority = Priority.HIGH.name,
-                subtitle = "2h restantes",
-                isDone = false,
-                category = "Product Design",
-                schedule = "10:00 AM - 12:00 PM",
-                dueDay = 8,
-                dueMonth = month,
-                dueYear = year,
-                notes = "Asegúrate de que la paleta de colores del prototipo coincida con las directrices de marca del cliente. La presentación debe estar en formato PDF.",
-                status = "IN PROGRESS",
-                isCompleted = false
-            ),
-            TaskEntity(
-                id = 2,
-                title = "Aguartame las pinches clases",
-                priority = Priority.MEDIUM.name,
-                subtitle = "semestre",
-                isDone = false,
-                category = "Education",
-                schedule = "08:00 AM - 05:00 PM",
-                dueDay = 12,
-                dueMonth = month,
-                dueYear = year,
-                notes = "Asiste a todas las clases del semestre.",
-                status = "IN PROGRESS",
-                isCompleted = false
-            ),
-            TaskEntity(
-                id = 3,
-                title = "No engordar",
-                priority = Priority.LOW.name,
-                subtitle = "",
-                isDone = false,
-                category = "Health",
-                schedule = "Diariamente",
-                dueDay = 20,
-                dueMonth = month,
-                dueYear = year,
-                notes = "Objetivo: mantener el peso. Consultar con un nutricionista.",
-                status = "IN PROGRESS",
-                isCompleted = false
-            )
+            TaskEntity(1, "Finalizar proyecto apps", Priority.HIGH.name, "2h restantes", false,
+                "Product Design", "10:00 AM - 12:00 PM", 8, month, year,
+                "Asegúrate de que la paleta de colores del prototipo coincida con las directrices de marca del cliente. La presentación debe estar en formato PDF.",
+                "IN PROGRESS", false),
+            TaskEntity(2, "Aguartame las pinches clases", Priority.MEDIUM.name, "semestre", false,
+                "Education", "08:00 AM - 05:00 PM", 12, month, year,
+                "Asiste a todas las clases del semestre.",
+                "IN PROGRESS", false),
+            TaskEntity(3, "No engordar", Priority.LOW.name, "", false,
+                "Health", "Diariamente", 20, month, year,
+                "Objetivo: mantener el peso. Consultar con un nutricionista.",
+                "IN PROGRESS", false)
         )
 
         val seedSubTasks = listOf(
@@ -94,28 +63,21 @@ class TasksRepository(
         taskDao.insertSubTasks(seedSubTasks)
     }
 
-    suspend fun toggleTask(taskId: Int) {
+    suspend fun toggleTask(taskId: Int) = withContext(Dispatchers.IO) {
         taskDao.toggleTask(taskId)
     }
 
-    suspend fun markTaskCompleted(taskId: Int) {
+    suspend fun markTaskCompleted(taskId: Int) = withContext(Dispatchers.IO) {
         taskDao.markTaskCompleted(taskId)
     }
 
-    suspend fun toggleSubTask(subTaskId: Int) {
+    suspend fun toggleSubTask(subTaskId: Int) = withContext(Dispatchers.IO) {
         taskDao.toggleSubTask(subTaskId)
     }
 
-    suspend fun addSubTask(taskId: Int, title: String) {
+    suspend fun addSubTask(taskId: Int, title: String) = withContext(Dispatchers.IO) {
         val nextId = taskDao.getMaxSubTaskId() + 1
-        taskDao.insertSubTask(
-            SubTaskEntity(
-                id = nextId,
-                taskId = taskId,
-                title = title,
-                isDone = false
-            )
-        )
+        taskDao.insertSubTask(SubTaskEntity(nextId, taskId, title, false))
     }
 }
 
@@ -154,4 +116,3 @@ private fun formatDueDate(day: Int, month: Int, year: Int): String {
     )
     return "$day ${months[month]} $year"
 }
-

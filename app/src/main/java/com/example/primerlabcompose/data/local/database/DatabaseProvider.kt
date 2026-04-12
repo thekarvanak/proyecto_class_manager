@@ -18,7 +18,7 @@ object DatabaseProvider {
                 AppDatabase::class.java,
                 "primer_lab_compose.db"
             )
-                .fallbackToDestructiveMigration(false)
+                .fallbackToDestructiveMigration()
                 .build()
                 .also { INSTANCE = it }
         }
