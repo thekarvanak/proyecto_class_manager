@@ -2,7 +2,6 @@ package com.example.primerlabcompose.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -35,12 +34,11 @@ fun AppNavigation() {
 
     val app = LocalContext.current.applicationContext as PrimerLabComposeApp
     val authViewModel: AuthViewModel = viewModel(factory = app.appViewModelFactory)
-    val startRoute = if (authViewModel.isLoggedIn()) Screen.Home.route else Screen.Login.route
 
-    val startDestination = if (TutorialPrefs.isCompleted(context)) {
-        Screen.Calendar.route
-    } else {
-        Screen.Tutorial.route
+    val startDestination = when {
+        !TutorialPrefs.isCompleted(context) -> Screen.Tutorial.route
+        !authViewModel.isLoggedIn()         -> Screen.Login.route
+        else                                -> Screen.Home.route
     }
 
     NavHost(

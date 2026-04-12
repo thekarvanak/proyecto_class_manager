@@ -81,7 +81,7 @@ fun TutorialScreen(navController: NavController) {
 
     fun finishTutorial() {
         TutorialPrefs.markCompleted(context)
-        navController.navigate(Screen.Calendar.route) {
+        navController.navigate(Screen.Login.route) {
             popUpTo(Screen.Tutorial.route) {
                 inclusive = true
             }
