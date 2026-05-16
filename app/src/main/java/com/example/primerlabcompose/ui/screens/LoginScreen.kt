@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -34,9 +33,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.primerlabcompose.PrimerLabComposeApp
 import com.example.primerlabcompose.ui.navigation.Screen
 import com.example.primerlabcompose.ui.theme.AppColors
 import com.example.primerlabcompose.viewmodel.AuthViewModel
@@ -44,12 +42,19 @@ import com.example.primerlabcompose.viewmodel.AuthViewModel
 @Composable
 fun LoginScreen(
     navController: NavController,
-    viewModel: AuthViewModel = viewModel(
-        factory = (LocalContext.current.applicationContext as PrimerLabComposeApp).appViewModelFactory
-    )
+    viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.loginState.collectAsState()
     val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(uiState.loginSuccess) {
+        if (uiState.loginSuccess) {
+            navController.navigate(Screen.Home.route) {
+                popUpTo(Screen.Login.route) { inclusive = true }
+            }
+            viewModel.consumeLoginSuccess()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -224,21 +229,16 @@ fun LoginScreen(
 
                     // Botón Log In
                     Button(
-                        onClick = {
-                            if (viewModel.onLogin()) {
-                                navController.navigate(Screen.Home.route) {
-                                    popUpTo(Screen.Login.route) { inclusive = true }
-                                }
-                            }
-                        },
+                        onClick = { viewModel.onLogin() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp),
+                        enabled = !uiState.isLoading,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AppColors.Indigo600)
                     ) {
                         Text(
-                            "Iniciar sesión",
+                            if (uiState.isLoading) "Ingresando..." else "Iniciar sesión",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
                         )

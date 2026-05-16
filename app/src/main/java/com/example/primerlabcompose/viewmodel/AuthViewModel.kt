@@ -1,17 +1,27 @@
 package com.example.primerlabcompose.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.primerlabcompose.data.local.preferences.AuthPreferencesManager
 import com.example.primerlabcompose.data.model.ForgotPasswordUiState
 import com.example.primerlabcompose.data.model.LoginUiState
 import com.example.primerlabcompose.data.model.SignUpUiState
+import com.example.primerlabcompose.data.remote.NetworkResult
+import com.example.primerlabcompose.data.remote.model.LoginRequest
+import com.example.primerlabcompose.data.remote.model.RegisterRequest
+import com.example.primerlabcompose.data.repository.AuthRemoteRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class AuthViewModel(
-    private val authPreferencesManager: AuthPreferencesManager
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val authPreferencesManager: AuthPreferencesManager,
+    private val authRemoteRepository: AuthRemoteRepository
 ) : ViewModel() {
 
     // ── Login ─────────────────────────────────────────────────────────────────
@@ -42,25 +52,36 @@ class AuthViewModel(
         _loginState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
-    fun onLogin(): Boolean {
+    fun onLogin() {
         val state = _loginState.value
         if (state.email.isBlank()) {
             _loginState.update { it.copy(errorMessage = "El correo electrónico es obligatorio") }
-            return false
+            return
         }
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(state.email).matches()) {
             _loginState.update { it.copy(errorMessage = "Ingresa un correo electrónico válido") }
-            return false
+            return
         }
         if (state.password.length < 6) {
             _loginState.update { it.copy(errorMessage = "La contraseña debe tener al menos 6 caracteres") }
-            return false
+            return
         }
-        // Preserva el nombre registrado; solo actualiza si no existe uno previo
-        val existingName = authPreferencesManager.getUserName()
-        val nameToSave = if (existingName.isBlank()) state.email.substringBefore("@") else existingName
-        authPreferencesManager.saveSession(name = nameToSave, email = state.email)
-        return true
+
+        viewModelScope.launch {
+            _loginState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val result = authRemoteRepository.login(LoginRequest(state.email, state.password))) {
+                is NetworkResult.Success -> {
+                    val user = result.data.user
+                    val fullName = "${user.name} ${user.lastName}".trim().ifBlank { state.email.substringBefore("@") }
+                    authPreferencesManager.saveSession(name = fullName, email = user.email)
+                    _loginState.update { it.copy(isLoading = false, loginSuccess = true) }
+                }
+
+                is NetworkResult.Error -> {
+                    _loginState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
     }
 
     // ── Sign Up actions ───────────────────────────────────────────────────────
@@ -93,35 +114,59 @@ class AuthViewModel(
         _signUpState.update { it.copy(isConfirmPasswordVisible = !it.isConfirmPasswordVisible) }
     }
 
-    fun onSignUp(): Boolean {
+    fun onSignUp() {
         val s = _signUpState.value
-        if (s.name.isBlank()) {
+        val normalizedName = s.name.trim()
+        val normalizedLastName = s.lastName.trim()
+        val normalizedEmail = s.email.trim().lowercase()
+
+        if (normalizedName.isBlank()) {
             _signUpState.update { it.copy(errorMessage = "El nombre es obligatorio") }
-            return false
+            return
         }
-        if (s.lastName.isBlank()) {
+        if (normalizedLastName.isBlank()) {
             _signUpState.update { it.copy(errorMessage = "El apellido es obligatorio") }
-            return false
+            return
         }
-        if (s.email.isBlank()) {
+        if (normalizedEmail.isBlank()) {
             _signUpState.update { it.copy(errorMessage = "El correo electrónico es obligatorio") }
-            return false
+            return
         }
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(s.email).matches()) {
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
             _signUpState.update { it.copy(errorMessage = "Ingresa un correo electrónico válido") }
-            return false
+            return
         }
         if (s.password.length < 6) {
             _signUpState.update { it.copy(errorMessage = "La contraseña debe tener al menos 6 caracteres") }
-            return false
+            return
         }
         if (s.password != s.confirmPassword) {
             _signUpState.update { it.copy(errorMessage = "Las contraseñas no coinciden") }
-            return false
+            return
         }
-        authPreferencesManager.saveSession(name = "${s.name} ${s.lastName}", email = s.email)
-        _signUpState.update { it.copy(registrationSuccess = true) }
-        return true
+
+        viewModelScope.launch {
+            _signUpState.update { it.copy(isLoading = true, errorMessage = null) }
+            val request = RegisterRequest(
+                name = normalizedName,
+                lastName = normalizedLastName,
+                email = normalizedEmail,
+                password = s.password
+            )
+
+            when (val result = authRemoteRepository.register(request)) {
+                is NetworkResult.Success -> {
+                    val user = result.data.user
+                    val fullName = "${user.name} ${user.lastName}".trim().ifBlank { s.email.substringBefore("@") }
+                    authPreferencesManager.saveSession(name = fullName, email = user.email)
+                    _signUpState.update { it.copy(isLoading = false, registrationSuccess = true) }
+                }
+
+                is NetworkResult.Error -> {
+                    _signUpState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
     }
 
     // ── Forgot Password actions ───────────────────────────────────────────────
@@ -150,6 +195,14 @@ class AuthViewModel(
 
     fun resetLoginState() {
         _loginState.value = LoginUiState()
+    }
+
+    fun consumeLoginSuccess() {
+        _loginState.update { it.copy(loginSuccess = false) }
+    }
+
+    fun consumeRegistrationSuccess() {
+        _signUpState.update { it.copy(registrationSuccess = false) }
     }
 
     fun resetSignUpState() {

@@ -1,5 +1,6 @@
 package com.example.primerlabcompose.data.model
 
+import com.example.primerlabcompose.data.remote.model.Task as RemoteTask
 import java.util.Calendar
 
 // ── Modelos de dominio del Calendario ─────────────────────────────────────────
@@ -53,14 +54,34 @@ enum class CalendarView { Day, Week, Month }
 
 enum class BottomNavItem { HOME, CALENDAR, STATS, SETTINGS }
 
+data class TaskDraft(
+    val title: String = "",
+    val subtitle: String = "",
+    val notes: String = "",
+    val day: String = "",
+    val month: String = "",
+    val year: String = "",
+    val priority: String = "MEDIUM",
+    val status: String = "IN_PROGRESS",
+    val scheduleText: String = "",
+    val categoryId: String = ""
+)
+
 // ── Estado de la UI del Calendario ────────────────────────────────────────────
 
 data class CalendarUiState(
     val selectedView: CalendarView = CalendarView.Month,
     val currentMonth: MonthYear = MonthYear(month = 1, year = 2026),
     val selectedDay: SimpleDate? = SimpleDate(20, 1, 2026),
-    val tasks: List<Task> = emptyList(),
+    val tasks: List<RemoteTask> = emptyList(),
     val selectedNavItem: BottomNavItem = BottomNavItem.CALENDAR,
-    val dotsOnDays: Set<Int> = setOf(8, 12, 15, 22, 25, 29)
+    val dotsOnDays: Set<Int> = setOf(8, 12, 15, 22, 25, 29),
+    val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val isDeleting: Boolean = false,
+    val errorMessage: String? = null,
+    val taskCreated: Boolean = false,
+    val taskUpdated: Boolean = false,
+    val taskDeleted: Boolean = false
 )
 

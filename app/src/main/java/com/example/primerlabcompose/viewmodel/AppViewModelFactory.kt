@@ -18,15 +18,6 @@ class AppViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
-            modelClass.isAssignableFrom(HomeViewModel::class.java) -> {
-                HomeViewModel(tasksRepository, authPreferencesManager) as T
-            }
-            modelClass.isAssignableFrom(AuthViewModel::class.java) -> {
-                AuthViewModel(authPreferencesManager) as T
-            }
-            modelClass.isAssignableFrom(CalendarViewModel::class.java) -> {
-                CalendarViewModel(tasksRepository, calendarPreferencesManager) as T
-            }
             modelClass.isAssignableFrom(TaskDetailsViewModel::class.java) -> {
                 TaskDetailsViewModel(tasksRepository) as T
             }

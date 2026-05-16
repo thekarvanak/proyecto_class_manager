@@ -9,11 +9,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.primerlabcompose.ui.navigation.AppNavigation
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Único punto de entrada de la aplicación.
  * Toda la navegación se delega a AppNavigation (NavHost + NavController).
  */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

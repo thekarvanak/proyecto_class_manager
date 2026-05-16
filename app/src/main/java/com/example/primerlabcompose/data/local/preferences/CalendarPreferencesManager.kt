@@ -6,6 +6,8 @@ import com.example.primerlabcompose.data.model.BottomNavItem
 import com.example.primerlabcompose.data.model.CalendarView
 import com.example.primerlabcompose.data.model.MonthYear
 import com.example.primerlabcompose.data.model.SimpleDate
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import java.util.Calendar
 
 /**
@@ -21,7 +23,9 @@ data class CalendarPreferencesState(
 /**
  * Administrador de SharedPreferences para el estado liviano de la UI.
  */
-class CalendarPreferencesManager(context: Context) {
+class CalendarPreferencesManager @Inject constructor(
+    @ApplicationContext context: Context
+) {
 
     private val preferences: SharedPreferences =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
