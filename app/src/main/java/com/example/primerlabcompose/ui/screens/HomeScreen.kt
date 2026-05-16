@@ -13,24 +13,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.primerlabcompose.PrimerLabComposeApp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.primerlabcompose.data.model.BottomNavItem
-import com.example.primerlabcompose.data.model.Priority
-import com.example.primerlabcompose.data.model.Task
+import com.example.primerlabcompose.data.remote.model.Task as RemoteTask
 import com.example.primerlabcompose.ui.components.BottomNavigationBar
+import com.example.primerlabcompose.ui.components.TaskFormBottomSheet
 import com.example.primerlabcompose.ui.navigation.Screen
 import com.example.primerlabcompose.ui.theme.AppColors
 import com.example.primerlabcompose.viewmodel.HomeViewModel
@@ -39,11 +38,17 @@ import com.example.primerlabcompose.viewmodel.ScheduleCard
 @Composable
 fun HomeScreen(
     navController: NavController,
-    viewModel: HomeViewModel = viewModel(
-        factory = (LocalContext.current.applicationContext as PrimerLabComposeApp).appViewModelFactory
-    )
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showAddTaskSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.taskCreated) {
+        if (uiState.taskCreated) {
+            showAddTaskSheet = false
+            viewModel.onTaskCreationHandled()
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -197,11 +202,25 @@ fun HomeScreen(
                 }
 
                 // ── Task list ─────────────────────────────────────────────────
+                if (uiState.errorMessage != null && uiState.tasks.isEmpty()) {
+                    item {
+                        Text(
+                            text = uiState.errorMessage!!,
+                            color = Color(0xFFB91C1C),
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp)
+                        )
+                    }
+                }
                 items(uiState.tasks, key = { it.id }) { task ->
                     HomeTaskItem(
                         task = task,
                         onToggle = { viewModel.onTaskToggle(task.id) },
-                        onTap = { navController.navigate(Screen.TaskDetails.createRoute(task.id)) }
+                        onTap = {
+                            task.id.toIntOrNull()?.let { navController.navigate(Screen.TaskDetails.createRoute(it)) }
+                        }
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -211,7 +230,7 @@ fun HomeScreen(
 
             // ── FAB ───────────────────────────────────────────────────────────
             FloatingActionButton(
-                onClick = { },
+                onClick = { showAddTaskSheet = true },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = 16.dp, end = 16.dp),
@@ -221,7 +240,31 @@ fun HomeScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Nueva tarea")
             }
+
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = AppColors.Indigo600
+                )
+            }
         }
+    }
+
+    if (showAddTaskSheet) {
+        TaskFormBottomSheet(
+            initialDay = "",
+            initialMonth = "",
+            initialYear = "",
+            titleText = "Agregar tarea",
+            subtitleText = "Crea una tarea pendiente y sincroniza con la API.",
+            submitButtonText = "Guardar",
+            isSubmitting = uiState.isSubmitting,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { showAddTaskSheet = false },
+            onSubmit = { draft ->
+                viewModel.createTask(draft.copy(status = "IN_PROGRESS"))
+            }
+        )
     }
 }
 
@@ -312,16 +355,17 @@ private fun ScheduleCardItem(card: ScheduleCard, isActive: Boolean) {
 
 @Composable
 private fun HomeTaskItem(
-    task: Task,
+    task: RemoteTask,
     onToggle: () -> Unit,
     onTap: () -> Unit
 ) {
     val bgColor     = if (task.isDone) AppColors.GreenDone else Color.White
     val borderColor = if (task.isDone) AppColors.GreenCheck.copy(0.35f) else Color(0xFFE2E8F0)
+    val priority = task.priority.uppercase()
     val leftBar     = when {
         task.isDone              -> Color.Transparent
-        task.priority == Priority.HIGH   -> AppColors.Indigo600
-        task.priority == Priority.MEDIUM -> Color(0xFF0891B2)
+        priority == "HIGH"   -> AppColors.Indigo600
+        priority == "MEDIUM" -> Color(0xFF0891B2)
         else                     -> Color(0xFFCBD5E1)
     }
 
@@ -383,12 +427,12 @@ private fun HomeTaskItem(
                     if (task.isDone) {
                         PriorityLabel("COMPLETADA", AppColors.GreenDone, AppColors.GreenText)
                     } else {
-                        when (task.priority) {
-                            Priority.HIGH   -> PriorityLabel("ALTA PRIORIDAD", AppColors.Indigo100, AppColors.PriorityHigh)
-                            Priority.MEDIUM -> PriorityLabel("MEDIA", Color(0xFFE0F2FE), AppColors.PriorityMed)
-                            Priority.LOW    -> PriorityLabel("BAJA", Color(0xFFE2E8F0), Color(0xFF334155))
+                        when (priority) {
+                            "HIGH" -> PriorityLabel("ALTA PRIORIDAD", AppColors.Indigo100, AppColors.PriorityHigh)
+                            "MEDIUM" -> PriorityLabel("MEDIA", Color(0xFFE0F2FE), AppColors.PriorityMed)
+                            else -> PriorityLabel("BAJA", Color(0xFFE2E8F0), Color(0xFF334155))
                         }
-                        if (task.subtitle.isNotEmpty()) {
+                        if (!task.subtitle.isNullOrEmpty()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Schedule, null, tint = AppColors.SlateGray, modifier = Modifier.size(12.dp))
                                 Spacer(Modifier.width(3.dp))

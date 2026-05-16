@@ -3,9 +3,13 @@ package com.example.primerlabcompose.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.primerlabcompose.data.local.preferences.AuthPreferencesManager
-import com.example.primerlabcompose.data.model.Priority
-import com.example.primerlabcompose.data.model.Task
-import com.example.primerlabcompose.data.repository.TasksRepository
+import com.example.primerlabcompose.data.model.TaskDraft
+import com.example.primerlabcompose.data.remote.NetworkResult
+import com.example.primerlabcompose.data.remote.model.CreateTaskRequest
+import com.example.primerlabcompose.data.remote.model.Task as RemoteTask
+import com.example.primerlabcompose.data.repository.TasksRemoteRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,14 +28,19 @@ data class ScheduleCard(
 data class HomeUiState(
     val userName: String = "",
     val todayLabel: String = "",
-    val tasks: List<Task> = emptyList(),
+    val tasks: List<RemoteTask> = emptyList(),
     val todaySchedule: List<ScheduleCard> = emptyList(),
     val pendingCount: Int = 0,
-    val completedCount: Int = 0
+    val completedCount: Int = 0,
+    val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val errorMessage: String? = null,
+    val taskCreated: Boolean = false
 )
 
-class HomeViewModel(
-    private val tasksRepository: TasksRepository,
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val tasksRepository: TasksRemoteRepository,
     private val authPreferencesManager: AuthPreferencesManager
 ) : ViewModel() {
 
@@ -61,22 +70,91 @@ class HomeViewModel(
             )
         }
 
+        refreshPendingTasks()
+    }
+
+    fun onTaskToggle(taskId: String) {
         viewModelScope.launch {
-            tasksRepository.ensureSeedData()
-            tasksRepository.observeTasks().collect { tasks ->
-                _uiState.update {
-                    it.copy(
-                        tasks = tasks,
-                        pendingCount = tasks.count { t -> !t.isDone },
-                        completedCount = tasks.count { t -> t.isDone }
-                    )
+            when (tasksRepository.toggleTask(taskId)) {
+                is NetworkResult.Success -> refreshPendingTasks()
+                is NetworkResult.Error -> _uiState.update { it.copy(errorMessage = "No se pudo actualizar la tarea") }
+            }
+        }
+    }
+
+    fun createTask(draft: TaskDraft) {
+        val title = draft.title.trim()
+        val day = draft.day.trim().toIntOrNull()
+        val monthInput = draft.month.trim().toIntOrNull()
+        val year = draft.year.trim().toIntOrNull()
+        val month = monthInput?.takeIf { it in 1..12 }?.minus(1)
+
+        if (title.isBlank() || day == null || day !in 1..31 || month == null || year == null || year < 1900) {
+            _uiState.update { it.copy(errorMessage = "Completa el título y una fecha válida") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null, taskCreated = false) }
+            val request = CreateTaskRequest(
+                title = title,
+                subtitle = draft.subtitle.trim().ifBlank { null },
+                notes = draft.notes.trim().ifBlank { null },
+                dueDay = day,
+                dueMonth = month,
+                dueYear = year,
+                priority = draft.priority.uppercase(),
+                status = draft.status.uppercase(),
+                scheduleText = draft.scheduleText.trim().ifBlank { null },
+                categoryId = draft.categoryId.trim().ifBlank { null }
+            )
+
+            when (val result = tasksRepository.createTask(request)) {
+                is NetworkResult.Success -> {
+                    _uiState.update { it.copy(isSubmitting = false, taskCreated = true) }
+                    refreshPendingTasks()
+                }
+
+                is NetworkResult.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
                 }
             }
         }
     }
 
-    fun onTaskToggle(taskId: Int) {
-        viewModelScope.launch { tasksRepository.toggleTask(taskId) }
+    fun onTaskCreationHandled() {
+        _uiState.update { it.copy(taskCreated = false) }
+    }
+
+    private fun refreshPendingTasks() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val result = tasksRepository.getTasks(status = "IN_PROGRESS")) {
+                is NetworkResult.Success -> {
+                    val pendingTasks = result.data.filter { !it.isDone }
+                    _uiState.update {
+                        it.copy(
+                            tasks = pendingTasks,
+                            pendingCount = pendingTasks.size,
+                            completedCount = 0,
+                            isLoading = false
+                        )
+                    }
+                }
+
+                is NetworkResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            tasks = emptyList(),
+                            pendingCount = 0,
+                            completedCount = 0,
+                            isLoading = false,
+                            errorMessage = result.message
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun buildSampleSchedule(): List<ScheduleCard> {

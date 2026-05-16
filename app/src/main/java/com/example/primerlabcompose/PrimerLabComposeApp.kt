@@ -6,10 +6,12 @@ import com.example.primerlabcompose.data.local.preferences.AuthPreferencesManage
 import com.example.primerlabcompose.data.local.preferences.CalendarPreferencesManager
 import com.example.primerlabcompose.data.repository.TasksRepository
 import com.example.primerlabcompose.viewmodel.AppViewModelFactory
+import dagger.hilt.android.HiltAndroidApp
 
 /**
  * Application que centraliza las dependencias compartidas.
  */
+@HiltAndroidApp
 class PrimerLabComposeApp : Application() {
 
     private val database by lazy { DatabaseProvider.getDatabase(this) }
@@ -26,4 +28,3 @@ class PrimerLabComposeApp : Application() {
         )
     }
 }
-

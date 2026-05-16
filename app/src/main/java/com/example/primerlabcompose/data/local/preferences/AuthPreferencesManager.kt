@@ -2,12 +2,16 @@ package com.example.primerlabcompose.data.local.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 
 /**
  * Administra la sesión del usuario en SharedPreferences.
  * Si hay datos guardados, el usuario ya inició sesión.
  */
-class AuthPreferencesManager(context: Context) {
+class AuthPreferencesManager @Inject constructor(
+    @ApplicationContext context: Context
+) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
